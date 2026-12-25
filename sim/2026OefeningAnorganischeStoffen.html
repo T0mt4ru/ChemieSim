@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChemDrill — Anorganische stoffen — ChemieSim</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+:root{--bg:#0d1117;--surface:#161b22;--surface2:#1c2330;--border:rgba(255,255,255,.07);--border2:rgba(255,255,255,.13);--accent:#5DCAA5;--amber:#e6a84a;--coral:#f0806b;--text:#e6edf3;--muted:#768390;--mono:'Space Mono',monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--bg) linear-gradient(rgba(93,202,165,.03) 1px,transparent 1px);color:var(--text);line-height:1.6;background-image:linear-gradient(rgba(93,202,165,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(93,202,165,.03) 1px,transparent 1px);background-size:40px 40px}
+.wrap{max-width:900px;margin:0 auto;padding:0 1.5rem 4rem}
+.back{display:inline-block;margin-top:1.5rem;font:11px var(--mono);color:var(--muted);text-decoration:none}
+.back:hover{color:var(--accent)}
+header{padding:1.5rem 0;border-bottom:1px solid var(--border2);margin-bottom:1.5rem}
+.label{font:11px var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--accent)}
+h1{font:700 clamp(1.7rem,4.5vw,2.6rem) var(--mono)}
+h1 span{color:var(--accent)}
+.muted{color:var(--muted);font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.25rem;margin-bottom:1rem}
+button{font:12px var(--mono);color:var(--text);background:var(--surface2);border:1px solid var(--border2);border-radius:8px;padding:8px 14px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.active{color:var(--accent);background:rgba(93,202,165,.12);border-color:var(--accent)}
+button.primary{background:var(--accent);color:#08130f;font-weight:700}
+h2{font:700 1.7rem var(--mono)}
+h3{font:700 12px var(--mono);color:var(--accent);margin-bottom:.6rem}
+#formula{font:700 2rem var(--mono);min-height:3.2rem;margin:.5rem 0}
+#chips{min-height:44px;margin-bottom:.75rem}
+#feedback{border:1px solid var(--border2);border-radius:10px;padding:.9rem;margin:.9rem 0;font-size:14px}
+#feedback.ok{border-color:var(--accent)}#feedback.nok{border-color:var(--coral)}#feedback.tip{border-color:var(--amber)}
+.dock{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.dock button{font-size:15px;padding:8px 4px}
+.dock small{display:block;font:10px 'DM Sans',sans-serif;color:var(--muted)}
+.cat{background:rgba(230,168,74,.12);color:var(--amber)}
+.an{background:rgba(93,202,165,.12);color:var(--accent)}
+.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+dialog{margin:auto;max-width:560px;width:92%;background:var(--surface);color:var(--text);border:1px solid var(--border2);border-radius:14px;padding:1.5rem;font-size:14px}
+dialog::backdrop{background:rgba(0,0,0,.75)}
+td{padding:2px 14px 2px 0;border-bottom:1px solid var(--border)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<a class="back" href="../index.html"><i class="ti ti-arrow-left"></i> Terug naar overzicht</a>
+<header>
+  <p class="label">Chemie — Anorganische stoffen</p>
+  <h1>Chem<span>Drill</span></h1>
+  <p class="muted">Bouw de formule van de gevraagde stof met kationen en anionen of zuurresten (tweede graad).</p>
+</header>
+
+<div class="card row" id="filters"></div>
+<div class="row" style="justify-content:space-between;margin-bottom:1rem">
+  <span style="font:12px var(--mono)">Juist <b id="good" style="color:var(--accent)">0</b> · Fout <b id="bad" style="color:var(--coral)">0</b> · Reeks <b id="streak" style="color:var(--amber)">0</b></span>
+  <span class="row">
+    <label class="muted"><input type="checkbox" id="charges" checked> Toon ladingen</label>
+    <button id="open"><i class="ti ti-clipboard-list"></i> Spiekbriefje</button>
+    <button id="mute" title="Geluid aan/uit"><i class="ti ti-volume"></i></button>
+  </span>
+</div>
+
+<div class="card">
+  <p class="muted"><span id="type"></span> · oefening <span id="nr"></span></p>
+  <h2 id="name"></h2>
+  <p id="note" style="color:var(--amber);font-size:13px">Let op de stocknotatie!</p>
+  <div id="feedback"></div>
+  <div class="row">
+    <button class="primary" id="check">Controleer formule</button>
+    <button id="hint">Hint</button>
+    <button id="next">Volgende <i class="ti ti-arrow-right"></i></button>
+  </div>
+</div>
+
+<div class="card" id="builder">
+  <h3>Jouw formule</h3>
+  <div id="formula"></div>
+  <p class="muted" id="balance"></p>
+  <div class="row" id="chips"></div>
+  <p class="muted">Klik op een bouwsteen hierboven om er 1 te verwijderen.</p>
+  <button id="clear">Alles wissen</button>
+</div>
+
+<div class="card"><h3 id="h-cat">Kationen</h3><div class="dock" id="cations"></div></div>
+<div class="card"><h3 id="h-an">Anionen en zuurresten</h3><div class="dock" id="anions"></div></div>
+</div>
+
+<dialog id="sheet">
+  <h3>Zuurresten</h3>
+  <table id="table"></table>
+  <h3 style="margin-top:1rem">Stocknotatie</h3>
+  <p>Het Romeinse cijfer geeft de lading van het metaalion: ijzer(II) = Fe<sup>2+</sup>, ijzer(III) = Fe<sup>3+</sup>. Ook koper(I/II), lood(II/IV) en tin(II/IV).</p>
+  <h3 style="margin-top:1rem">Voorvoegsels (niet-metaaloxiden)</h3>
+  <p>mono 1, di 2, tri 3, tetra 4, penta 5, hexa 6, hepta 7, deca 10</p>
+  <h3 style="margin-top:1rem">Ammonium</h3>
+  <p>NH<sub>4</sub><sup>+</sup> is een meeratomig kation.</p>
+  <h3 style="margin-top:1rem">Haakjesregel</h3>
+  <p>Meer dan één meeratomig ion? Zet het tussen haakjes: Ca(OH)<sub>2</sub>, Al<sub>2</sub>(SO<sub>4</sub>)<sub>3</sub>.</p>
+  <form method="dialog" style="margin-top:1rem"><button>Sluiten</button></form>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+/* id, lading, naam */
+const IONS = {};
+`H 1 waterstof,Na 1 natrium,K 1 kalium,Ag 1 zilver,Mg 2 magnesium,Ca 2 calcium,Ba 2 barium,Zn 2 zink,Al 3 aluminium,Fe2 2 ijzer(II),Fe3 3 ijzer(III),Cu1 1 koper(I),Cu2 2 koper(II),Pb2 2 lood(II),Pb4 4 lood(IV),Sn2 2 tin(II),Sn4 4 tin(IV),Cl -1 chloride,Br -1 bromide,I -1 jodide,F -1 fluoride,O -2 oxide,S -2 sulfide,OH -1 hydroxide,NO3 -1 nitraat,NO2 -1 nitriet,SO4 -2 sulfaat,SO3 -2 sulfiet,CO3 -2 carbonaat,PO4 -3 fosfaat,Li 1 lithium,Be 2 beryllium,NH4 1 ammonium,IO3 -1 jodaat,BrO3 -1 bromaat,ClO3 -1 chloraat,nC 0 koolstof,nN 0 stikstof,nS 0 zwavel,nP 0 fosfor,nSi 0 silicium,nCl 0 chloor,nO 0 zuurstof`
+.split(',').forEach(s => {
+  const [id, q, name] = s.split(' ');
+  const metal = /^(Fe|Cu|Pb|Sn)/.test(id);
+  const sym = metal ? id.slice(0, 2) : id.replace(/^n/, '');
+  IONS[id] = {q:+q, name, base: metal ? sym : null, html: sym.replace(/\d/, '<sub>$&</sub>'), poly: ['OH','NO3','NO2','SO4','SO3','CO3','PO4','NH4','IO3','BrO3','ClO3'].includes(id)};
+});
+
+/* naam | recept | hint */
+const DATA = {
+oxiden:`natriumoxide|Na2 O1|Natrium is +1, oxide is -2.
+magnesiumoxide|Mg1 O1|Magnesium is +2, oxide is -2. Verhouding 1:1.
+aluminiumoxide|Al2 O3|Aluminium is +3, oxide is -2. Kleinste gemene veelvoud is 6.
+ijzer(II)oxide|Fe2:1 O1|(II) betekent Fe²⁺. Oxide is O²⁻.
+ijzer(III)oxide|Fe3:2 O3|(III) betekent Fe³⁺. Oxide is O²⁻.
+koper(I)oxide|Cu1:2 O1|(I) betekent Cu⁺. Oxide is O²⁻.
+koper(II)oxide|Cu2:1 O1|(II) betekent Cu²⁺. Oxide is O²⁻.
+lood(II)oxide|Pb2:1 O1|(II) betekent Pb²⁺. Combineer met O²⁻.
+zinkoxide|Zn1 O1|Zink heeft steeds lading +2.
+lithiumoxide|Li2 O1|Li⁺ en O²⁻.
+berylliumoxide|Be1 O1|Be²⁺ en O²⁻.
+tin(IV)oxide|Sn4:1 O2|Sn⁴⁺ en O²⁻. Vereenvoudig.
+lood(IV)oxide|Pb4:1 O2|Pb⁴⁺ en O²⁻. Vereenvoudig.`,
+zuren:`waterstofchloride|H1 Cl1|H⁺ en chloride (Cl⁻).
+waterstofsulfide|H2 S1|Sulfide is S²⁻, dus je hebt 2× H⁺ nodig.
+waterstoffluoride|H1 F1|H⁺ en fluoride (F⁻).
+salpeterzuur|H1 NO3:1|De zuurrest is nitraat (NO₃⁻).
+zwavelzuur|H2 SO4:1|De zuurrest is sulfaat (SO₄²⁻).
+zwaveligzuur|H2 SO3:1|-igzuur: sulfiet (SO₃²⁻), één O minder dan sulfaat!
+fosforzuur|H3 PO4:1|De zuurrest is fosfaat (PO₄³⁻).
+koolzuur|H2 CO3:1|De zuurrest is carbonaat (CO₃²⁻).
+waterstofbromide|H1 Br1|H⁺ en Br⁻.
+waterstofjodide|H1 I1|H⁺ en I⁻.
+salpeterigzuur|H1 NO2:1|De zuurrest is nitriet (NO₂⁻).
+joodzuur|H1 IO3:1|De zuurrest is jodaat (IO₃⁻).
+chloorzuur|H1 ClO3:1|De zuurrest is chloraat (ClO₃⁻).
+broomzuur|H1 BrO3:1|De zuurrest is bromaat (BrO₃⁻).`,
+hydroxiden:`natriumhydroxide|Na1 OH1|Natrium is +1, hydroxide is -1.
+kaliumhydroxide|K1 OH1|Kalium is +1, hydroxide is -1.
+calciumhydroxide|Ca1 OH2|Calcium is +2. Denk aan haakjes!
+bariumhydroxide|Ba1 OH2|Barium is +2, dus 2× OH⁻.
+aluminiumhydroxide|Al1 OH3|Aluminium is +3, dus 3× OH⁻.
+ijzer(II)hydroxide|Fe2:1 OH2|(II) betekent Fe²⁺.
+ijzer(III)hydroxide|Fe3:1 OH3|(III) betekent Fe³⁺.
+koper(II)hydroxide|Cu2:1 OH2|(II) betekent Cu²⁺.
+lithiumhydroxide|Li1 OH1|Li⁺ en OH⁻.
+berylliumhydroxide|Be1 OH2|Be²⁺ en twee keer OH⁻.`,
+nm:`koolstofmono-oxide|nC:1 nO:1|Voorvoegsels: mono 1, di 2, tri 3, tetra 4, penta 5, hepta 7, deca 10.
+koolstofdioxide|nC:1 nO:2|Voorvoegsels: mono 1, di 2, tri 3, tetra 4, penta 5, hepta 7, deca 10.
+zwaveldioxide|nS:1 nO:2|Voorvoegsels: mono 1, di 2, tri 3, tetra 4, penta 5, hepta 7, deca 10.
+zwaveltrioxide|nS:1 nO:3|Voorvoegsels: mono 1, di 2, tri 3, tetra 4, penta 5, hepta 7, deca 10.
+stikstofmono-oxide|nN:1 nO:1|Voorvoegsels: mono 1, di 2, tri 3, tetra 4, penta 5, hepta 7, deca 10.
+stikstofdioxide|nN:1 nO:2|Voorvoegsels: mono 1, di 2, tri 3, tetra 4, penta 5, hepta 7, deca 10.
+distikstofmono-oxide|nN:2 nO:1|Voorvoegsels: mono 1, di 2, tri 3, tetra 4, penta 5, hepta 7, deca 10.
+distikstoftrioxide|nN:2 nO:3|Voorvoegsels: mono 1, di 2, tri 3, tetra 4, penta 5, hepta 7, deca 10.
+distikstofpentaoxide|nN:2 nO:5|Voorvoegsels: mono 1, di 2, tri 3, tetra 4, penta 5, hepta 7, deca 10.
+difosfortrioxide|nP:2 nO:3|Voorvoegsels: mono 1, di 2, tri 3, tetra 4, penta 5, hepta 7, deca 10.
+difosforpentaoxide|nP:2 nO:5|Voorvoegsels: mono 1, di 2, tri 3, tetra 4, penta 5, hepta 7, deca 10.
+tetrafosfordecaoxide|nP:4 nO:10|Voorvoegsels: mono 1, di 2, tri 3, tetra 4, penta 5, hepta 7, deca 10.
+siliciumdioxide|nSi:1 nO:2|Voorvoegsels: mono 1, di 2, tri 3, tetra 4, penta 5, hepta 7, deca 10.
+dichloormono-oxide|nCl:2 nO:1|Voorvoegsels: mono 1, di 2, tri 3, tetra 4, penta 5, hepta 7, deca 10.
+dichloorheptaoxide|nCl:2 nO:7|Voorvoegsels: mono 1, di 2, tri 3, tetra 4, penta 5, hepta 7, deca 10.`};
+
+/* "Na2" of "Fe2:1" → [id, aantal] */
+const part = t => t.includes(':') ? t.split(':') : [t.slice(0,-1), t.slice(-1)];
+const EX = Object.entries(DATA).flatMap(([group, txt]) => txt.split('\n').map(line => {
+  const [name, rec, hint] = line.split('|');
+  return {group, name, hint, recipe: Object.fromEntries(rec.split(' ').map(part).map(([i,n]) => [i,+n]))};
+}));
+
+/* ─── Zouten automatisch combineren ───
+   UITGESLOTEN: zuurrest → kationen waarmee het zout niet bestaat of niet stabiel is.
+   Vul gerust zelf aan. */
+const UITGESLOTEN = {
+  F:   'Cu1',
+  Cl:  'Pb4',
+  Br:  'Pb4',
+  I:   'Fe3 Cu2 Pb4',
+  S:   'Fe3 Pb4',
+  NO3: 'Cu1 Sn4 Pb4',
+  NO2: 'Be Al Fe2 Fe3 Cu1 Sn2 Sn4 Pb4',
+  SO4: 'Cu1 Sn4 Pb4',
+  SO3: 'Be Al Fe3 Cu1 Cu2 Sn4 Pb4',
+  CO3: 'Be Al Fe3 Cu1 Sn2 Sn4 Pb4',
+  PO4: 'Cu1 Sn4 Pb4',
+  IO3: 'Cu1 Sn4 Pb4',
+  BrO3:'NH4 Fe2 Cu1 Sn2 Sn4 Pb4',
+  ClO3:'NH4 Fe2 Cu1 Sn2 Sn4 Pb4'
+};
+const ggd = (a,b) => b ? ggd(b, a % b) : a;
+const lading = q => (Math.abs(q) > 1 ? {2:'²',3:'³',4:'⁴'}[Math.abs(q)] : '') + (q > 0 ? '⁺' : '⁻');
+const teken = id => id.replace(/^(Fe|Cu|Pb|Sn)\d/, '$1').replace(/\d/, d => '₀₁₂₃₄'[d]);
+for(const [k, kat] of Object.entries(IONS).filter(([id,i]) => i.q > 0 && id !== 'H'))
+  for(const [z, niet] of Object.entries(UITGESLOTEN)){
+    if(niet.split(' ').includes(k)) continue;
+    const an = IONS[z], g = ggd(kat.q, -an.q);
+    EX.push({group:'zouten', name: kat.name + an.name, recipe: {[k]: -an.q / g, [z]: kat.q / g},
+      hint: `${teken(k)}${lading(kat.q)} en ${teken(z)}${lading(an.q)}. Maak de som van de ladingen nul.`});
+  }
+
+const decks = {};
+let filter = 'alles', current, chamber = {}, nr = 0, good = 0, bad = 0, streak = 0, muted = false, audio, solved = false;
+
+const sup = q => q && showCharges() ? `<sup>${Math.abs(q) > 1 ? Math.abs(q) : ''}${q > 0 ? '+' : '−'}</sup>` : '';
+const showCharges = () => $('charges').checked;
+const last = id => IONS[id].q < 0 || id === 'nO' ? 1 : 0;
+const formula = map => Object.entries(map).sort((a,b) => last(a[0]) - last(b[0]))
+  .map(([id,n]) => { const i = IONS[id]; return n === 1 ? i.html : (i.poly ? `(${i.html})` : i.html) + `<sub>${n}</sub>`; }).join('');
+
+function tone(freqs){
+  if(muted) return;
+  audio ||= new AudioContext();
+  freqs.forEach((f,k) => {
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + k*.08;
+    o.frequency.value = f; g.gain.setValueAtTime(.08,t); g.gain.exponentialRampToValueAtTime(.001,t+.2);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t+.22);
+  });
+}
+function say(html, cls=''){ $('feedback').innerHTML = html; $('feedback').className = cls; }
+
+function button(html, cls, action){
+  const b = document.createElement('button');
+  b.innerHTML = html; b.className = cls; b.onclick = action;
+  return b;
+}
+function change(id, d){
+  if(d > 0 && Object.values(chamber).reduce((a,b) => a+b, 0) >= 16) return;
+  chamber[id] = (chamber[id] || 0) + d;
+  if(!chamber[id]) delete chamber[id];
+  tone([440]); render();
+}
+function render(){
+  $('formula').innerHTML = formula(chamber) || '<span class="muted">Nog leeg</span>';
+  $('chips').replaceChildren(...Object.entries(chamber).map(([id,n]) =>
+    button(`${IONS[id].html}${sup(IONS[id].q)} ×${n}`, last(id) ? 'an' : 'cat', () => change(id,-1))));
+  const sum = s => Object.entries(chamber).reduce((t,[id,n]) => t + (IONS[id].q*s > 0 ? IONS[id].q*n : 0), 0);
+  $('balance').textContent = showCharges() && current.group !== 'nm' ? `Lading: +${sum(1)} / ${sum(-1)}` : '';
+}
+/* volgorde volgens atoomnummer (anionen: centraal element); ammonium achteraan */
+const ORDER = 'H Li Be Na Mg Al K Ca Fe2 Fe3 Cu1 Cu2 Zn Ag Sn2 Sn4 Ba Pb2 Pb4 NH4 CO3 NO2 NO3 O OH F PO4 S SO3 SO4 Cl ClO3 Br BrO3 I IO3 nC nN nO nSi nP nS nCl'.split(' ');
+const sorted = () => Object.entries(IONS).sort((a,b) => ORDER.indexOf(a[0]) - ORDER.indexOf(b[0]));
+
+function docks(){
+  const nm = current.group === 'nm';
+  $('h-cat').textContent = nm ? 'Niet-metalen' : 'Kationen';
+  $('h-an').textContent = nm ? 'Zuurstof' : 'Anionen en zuurresten';
+  for(const [dock, s, cls] of [['cations',1,'cat'],['anions',-1,'an']])
+    $(dock).replaceChildren(...sorted().filter(([id,i]) => nm ? /^n/.test(id) && (id === 'nO') === (s < 0) : i.q*s > 0)
+      .map(([id,i]) => button(`${i.html}${sup(i.q)}<small>${i.name}</small>`, cls, () => change(id,1))));
+}
+function next(){
+  const groups = [...new Set(EX.map(e => e.group))];
+  const group = filter === 'alles' ? groups[Math.floor(Math.random()*groups.length)] : filter;
+  let deck = decks[group];
+  if(!deck || !deck.length){
+    deck = decks[group] = EX.filter(e => e.group === group);
+    for(let i = deck.length - 1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+    if(deck[deck.length-1] === current) deck.reverse();
+  }
+  current = deck.pop();
+  chamber = {}; solved = false;
+  const kind = Object.keys(current.recipe).some(i => IONS[i].poly) ? 'Ternair' : 'Binair';
+  $('type').textContent = {nm:'Niet-metaaloxide', oxiden:'Metaaloxide', hydroxiden:'Hydroxide / base', zuren:kind+' zuur', zouten:kind+' zout'}[current.group];
+  $('nr').textContent = ++nr;
+  $('name').textContent = current.name;
+  const nm = current.group === 'nm';
+  $('note').hidden = !nm && !current.name.includes('(');
+  $('note').textContent = nm ? 'Let op de Griekse voorvoegsels!' : 'Let op de stocknotatie!';
+  docks();
+  say(nm ? 'Bouw de formule met atomen.' : 'Stel de neutrale formule samen.'); render();
+}
+function check(){
+  if(solved) return;
+  const want = current.recipe, have = Object.keys(chamber), need = Object.keys(want);
+  if(!have.length) return say('Kies eerst ionen om de formule te bouwen.', 'tip');
+  const sameIons = have.length === need.length && need.every(k => chamber[k]);
+  const ok = sameIons && need.every(k => chamber[k] === want[k]);
+  if(ok){ solved = true; good++; streak++; } else { bad++; streak = 0; }
+  $('good').textContent = good; $('bad').textContent = bad; $('streak').textContent = streak;
+  if(ok){ tone([523,659,784]); return say(`<b>Helemaal juist!</b> ${current.name} is <b>${formula(want)}</b>.`, 'ok'); }
+  tone([150]);
+  $('builder').classList.remove('shake'); void $('builder').offsetWidth; $('builder').classList.add('shake');
+  if(current.group === 'nm') return say(sameIons ? '<b>Juiste elementen</b>, maar controleer de aantallen aan de hand van de voorvoegsels.' : '<b>Niet juist.</b> Controleer welke elementen in de naam staan.', 'tip');
+  for(const k of need){
+    const other = have.find(h => h !== k && IONS[k].base && IONS[h].base === IONS[k].base);
+    if(other) return say(`<b>Verkeerde stocknotatie.</b> Je koos ${IONS[other].name}, maar je hebt ${IONS[k].name} nodig.`, 'tip');
+  }
+  for(const [right, wrong] of [['SO4','SO3'],['SO3','SO4'],['NO3','NO2']])
+    if(want[right] && chamber[wrong]) return say(`<b>Let op de zuurrest.</b> Je koos ${IONS[wrong].name}, maar je hebt ${IONS[right].name} nodig.`, 'tip');
+  const total = have.reduce((t,id) => t + IONS[id].q*chamber[id], 0);
+  if(total !== 0) return say(`<b>De lading is niet neutraal.</b> De som is ${total > 0 ? '+' : ''}${total} en moet 0 zijn.`, 'nok');
+  if(sameIons) return say('<b>Juiste ionen</b>, maar vereenvoudig de indices tot de kleinste verhouding.', 'tip');
+  say('<b>Niet juist.</b> Controleer het metaal en de zuurrest, of gebruik de hint.', 'nok');
+}
+
+[['alles','Alle stoffen'],['oxiden','Metaaloxiden'],['nm','Niet-metaaloxiden'],['zuren','Zuren'],['hydroxiden','Hydroxiden'],['zouten','Zouten']].forEach(([key,text]) => {
+  const b = button(text, key === filter ? 'active' : '', () => {
+    filter = key;
+    [...$('filters').children].forEach(c => c.className = c === b ? 'active' : '');
+    next();
+  });
+  $('filters').append(b);
+});
+$('table').innerHTML = sorted().map(e => e[1]).filter(i => i.q < 0).map(i => `<tr><td>${i.name}</td><td>${i.html}</td><td>${i.q}</td></tr>`).join('');
+$('check').onclick = check;
+$('next').onclick = next;
+$('hint').onclick = () => say(`<b>Hint:</b> ${current.hint}`, 'tip');
+$('clear').onclick = () => { chamber = {}; render(); };
+$('charges').onchange = () => { docks(); render(); };
+$('open').onclick = () => $('sheet').showModal();
+$('mute').onclick = () => { muted = !muted; $('mute').innerHTML = `<i class="ti ti-volume${muted ? '-off' : ''}"></i>`; };
+next();
+</script>
+</body>
+</html>
